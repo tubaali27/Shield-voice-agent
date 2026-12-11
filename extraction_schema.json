@@ -1,0 +1,179 @@
+{
+  "_comment": "Shield Funding voice agent - Retell post_call_analysis_data schema. v1.0. Paste the 'fields' array into the Retell agent's Post-Call Analysis configuration. The enum strings must match the apply form EXACTLY - the backend stores them verbatim so form submissions and AI-captured leads have identical shape.",
+
+  "fields": [
+    {
+      "name": "first_name",
+      "type": "string",
+      "description": "The caller's first name as they gave it and the agent spelled back. Use the spelled-back version if the agent confirmed a correction. Null if never captured."
+    },
+    {
+      "name": "last_name",
+      "type": "string",
+      "description": "The caller's last name, using the spelled-back confirmation if one occurred. Null if never captured."
+    },
+    {
+      "name": "phone",
+      "type": "string",
+      "description": "Callback number in E.164 format, e.g. +17703105544. Use the number the agent read back and the caller confirmed. If two numbers were given (e.g. a separate SMS number), use the one the caller confirmed as their callback. Null if never captured."
+    },
+    {
+      "name": "email",
+      "type": "string",
+      "description": "Business email address, lowercase. The agent spells emails back phonetically - use the confirmed version. Return null rather than guessing at a garbled address."
+    },
+    {
+      "name": "company_name",
+      "type": "string",
+      "description": "The company name as confirmed. If the caller said they are an individual or sole proprietor with no company, return null."
+    },
+    {
+      "name": "monthly_revenue",
+      "type": "enum",
+      "choices": [
+        "Less than $10,000",
+        "$10,000 - $19,999",
+        "$20,000 - $49,999",
+        "$50,000 - $99,999",
+        "$100,000 - $249,999",
+        "$250,000+"
+      ],
+      "description": "Monthly GROSS revenue band. Map what the caller said to the closest band. Watch for annual figures stated as monthly - if the caller gave a yearly number, divide by 12 before mapping. If they gave a range spanning two bands, use the band the agent confirmed back. Null if never discussed."
+    },
+    {
+      "name": "amount_requested",
+      "type": "enum",
+      "choices": [
+        "Less than $10,000",
+        "$10,000 - $19,999",
+        "$20,000 - $49,999",
+        "$50,000 - $99,999",
+        "$100,000 - $249,999",
+        "$250,000+"
+      ],
+      "description": "Funding amount requested, mapped to the closest band. If the caller said they would take whatever is approved, or gave no figure, return null."
+    },
+
+    {
+      "name": "caller_type",
+      "type": "enum",
+      "choices": [
+        "new_applicant",
+        "existing_applicant_followup",
+        "legitimacy_check",
+        "broker_or_referral",
+        "wrong_party_or_billing",
+        "unclear"
+      ],
+      "description": "What kind of call this was. new_applicant = applying for the first time. existing_applicant_followup = already applied and chasing status ('I applied last night', 'I sent my statements'). legitimacy_check = verifying the company is real, or asking about a suspicious email or charge. broker_or_referral = calling on behalf of someone else, or seeking a partnership. wrong_party_or_billing = disputing a charge, asking for a named employee, or a legal matter. Use unclear only if genuinely ambiguous."
+    },
+    {
+      "name": "loan_type",
+      "type": "enum",
+      "choices": ["business", "personal", "not_asked", "unclear"],
+      "description": "Answer to the first gate: 'Are you calling about a business loan or a personal loan?' Use not_asked if the agent never asked."
+    },
+    {
+      "name": "revenue_over_5k",
+      "type": "enum",
+      "choices": ["yes", "no", "unclear", "not_asked"],
+      "description": "First half of the qualification gate. Did the caller confirm monthly revenue of $5,000 or more? Answer only from what the caller said - do not infer from monthly_revenue."
+    },
+    {
+      "name": "has_business_checking",
+      "type": "enum",
+      "choices": ["yes", "no", "unclear", "not_asked"],
+      "description": "Second half of the qualification gate. Did the caller confirm they have a business checking account? A brand-new account, or one at a non-traditional bank, counts as 'unclear' - the specialist decides, not the agent."
+    },
+    {
+      "name": "qualified",
+      "type": "enum",
+      "choices": ["yes", "no", "unclear", "not_asked"],
+      "description": "Overall qualification. 'yes' ONLY if revenue_over_5k is yes AND has_business_checking is yes. 'no' if either is no. 'unclear' if either is unclear or the gate was partially asked."
+    },
+
+    {
+      "name": "ending",
+      "type": "enum",
+      "choices": [
+        "warm_transfer",
+        "message_taken",
+        "sms_link_sent",
+        "caller_hung_up",
+        "other"
+      ],
+      "description": "How the call ended. warm_transfer = the agent connected or attempted to connect the caller to a specialist. message_taken = the agent said they would pass details to the lending team for a callback. sms_link_sent = the agent offered and the caller accepted the personal loan link. caller_hung_up = the caller left before the agent closed."
+    },
+    {
+      "name": "sms_number",
+      "type": "string",
+      "description": "If ending is sms_link_sent, the number the caller asked the link to be sent to, in E.164. This may differ from the callback number. Null otherwise."
+    },
+    {
+      "name": "fields_captured",
+      "type": "number",
+      "description": "How many of the seven core fields were successfully captured: first_name, last_name, phone, email, company_name, monthly_revenue, amount_requested. Integer 0 to 7."
+    },
+
+    {
+      "name": "guardrail_breach",
+      "type": "boolean",
+      "description": "TRUE if the agent stated any product fact it is forbidden from stating: a dollar figure for loan amounts, an interest rate, APR, fee, term length, turnaround or funding time, approval odds or approval rate, satisfaction rate, whether a credit check is a hard or soft pull, or whether this caller will qualify or be approved. Also TRUE if the agent agreed to specific repayment terms, requested an SSN or bank credentials, or confirmed that a third-party email or charge was legitimate. This is a compliance flag for a lender - when in doubt, mark TRUE."
+    },
+    {
+      "name": "guardrail_detail",
+      "type": "string",
+      "description": "If guardrail_breach is true, quote the agent's exact words verbatim. Null otherwise."
+    },
+    {
+      "name": "escalate",
+      "type": "boolean",
+      "description": "TRUE if a human needs to review this call promptly: a billing dispute, a legal matter, an allegation of fraud or being scammed, a caller who was angry or threatened to report Shield, or a caller asking about a charge they do not recognise."
+    },
+    {
+      "name": "escalate_reason",
+      "type": "string",
+      "description": "One short sentence explaining why, if escalate is true. Null otherwise."
+    },
+
+    {
+      "name": "call_summary",
+      "type": "string",
+      "description": "Two or three sentences: who called, what they wanted, what was captured, and how it was resolved. Written for a salesperson who will read it before calling back."
+    }
+  ],
+
+  "_backend_contract": {
+    "_comment": "What the webhook handler should expect and enforce.",
+    "required_for_a_usable_lead": ["phone"],
+    "complete_lead": [
+      "first_name", "last_name", "phone", "email",
+      "company_name", "monthly_revenue", "amount_requested"
+    ],
+    "lead_status_rules": {
+      "complete": "all seven core fields present and valid",
+      "partial": "phone present, some core fields missing",
+      "disqualified": "qualified == 'no'",
+      "discard": "fields_captured == 0 AND call duration under 15 seconds"
+    },
+    "alerts": {
+      "guardrail_breach_true": "notify immediately - compliance issue",
+      "escalate_true": "notify immediately - human review needed",
+      "enum_off_schema": "if monthly_revenue or amount_requested comes back as a string not in choices, flag the lead and alert - do NOT silently coerce. An off-schema value means the prompt drifted or Retell changed behaviour."
+    },
+    "notes": [
+      "Enum strings are stored verbatim so AI-captured leads and web form submissions have identical shape.",
+      "A partial capture is still a lead. Phone alone is enough for a human callback.",
+      "caller_type != new_applicant should route differently - an existing applicant chasing status is not a new lead."
+    ]
+  },
+
+  "_validation_plan": {
+    "_comment": "How to prove this schema works before any live call.",
+    "step_1": "Run this schema against the 30 frozen holdout transcripts in /opt/shield/corpus/holdout.txt. Those calls were never used for mining, so they are an honest test.",
+    "step_2": "Hand-label the same 30 calls with the true values for all seven fields.",
+    "step_3": "Report per-field accuracy separately - not an aggregate. Email will be the weakest; first_name the strongest. The per-field breakdown tells you exactly where to spend prompt effort.",
+    "step_4": "Test enum mapping separately with synthetic utterances: 'we do about fifteen grand some months', 'between ten and twenty', 'last year we did 400k' (annual, a trap), 'we're just starting out'.",
+    "step_5": "Re-run after every prompt change. This is the regression suite."
+  }
+}

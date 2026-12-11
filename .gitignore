@@ -1,0 +1,9 @@
+.env
+data/
+__pycache__/
+*.pyc
+# real call text kept local
+sample.txt
+kb_input.txt
+holdout_export.txt
+knowledge_base.md
